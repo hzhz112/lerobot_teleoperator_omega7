@@ -21,10 +21,15 @@ class Omega7Teleop(Teleoperator):
         self.device: Omega7Device | None = None
         self._master_zero_pose: np.ndarray | None = None
 
+    def _action_keys(self) -> list[str]:
+        keys = ["x", "y", "z", "rx", "ry", "rz"]
+        if self.config.use_gripper:
+            keys.append("gripper")
+        return keys
+
     @property
     def action_features(self) -> dict[str, Any]:
-        dim = 7 if self.config.use_gripper else 6
-        return {"action": (dim,)}
+        return {key: float for key in self._action_keys()}
 
     @property
     def feedback_features(self) -> dict[str, Any]:
@@ -83,7 +88,7 @@ class Omega7Teleop(Teleoperator):
             )
         else:
             action = delta_pose6
-        return {"action": action}
+        return {key: float(value) for key, value in zip(self._action_keys(), action.tolist(), strict=True)}
 
     @check_if_not_connected
     def send_feedback(self, feedback: dict[str, Any]) -> None:
